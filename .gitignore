@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+artifacts/
+coverage/
+.DS_Store
+*.log
+.vercel
