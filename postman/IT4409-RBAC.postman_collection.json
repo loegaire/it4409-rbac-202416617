@@ -1,0 +1,827 @@
+{
+  "info": {
+    "name": "IT4409 RBAC – T01-T24",
+    "description": "Bộ test Postman bắt buộc cho bài Fullstack RBAC. Chuẩn bị: chạy backend (npm start) và seed (npm run seed) trước, rồi chạy collection theo thứ tự.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1" },
+    { "key": "adminToken", "value": "" },
+    { "key": "managerToken", "value": "" },
+    { "key": "auditorToken", "value": "" },
+    { "key": "memberToken", "value": "" },
+    { "key": "newUserId", "value": "" },
+    { "key": "memberRoleId", "value": "" },
+    { "key": "superAdminRoleId", "value": "" },
+    { "key": "customRoleId", "value": "" },
+    { "key": "memberEmail", "value": "20235448@sis.hust.edu.vn" },
+    { "key": "memberPassword", "value": "Member@2026" }
+  ],
+  "item": [
+    {
+      "name": "0. Setup – Lấy 4 token",
+      "item": [
+        {
+          "name": "Setup: đăng nhập super-admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/tokens",
+            "body": { "mode": "raw", "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"202416617@sis.hust.edu.vn\",\n  \"password\": \"Admin@2026\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"adminToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: đăng nhập user-manager",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/tokens",
+            "body": { "mode": "raw", "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"20235354@sis.hust.edu.vn\",\n  \"password\": \"Manager@2026\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"managerToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: đăng nhập auditor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/tokens",
+            "body": { "mode": "raw", "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"202416567@sis.hust.edu.vn\",\n  \"password\": \"Auditor@2026\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"auditorToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: đăng nhập member",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/tokens",
+            "body": { "mode": "raw", "raw": "{\n  \"grantType\": \"password\",\n  \"email\": \"{{memberEmail}}\",\n  \"password\": \"{{memberPassword}}\"\n}" }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"memberToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: lấy role ids",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/roles?limit=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const roles = pm.response.json().data;",
+                  "pm.collectionVariables.set(\"superAdminRoleId\", roles.find(r => r.code === \"super-admin\").id);",
+                  "pm.collectionVariables.set(\"memberRoleId\", roles.find(r => r.code === \"member\").id);",
+                  "const custom = roles.find(r => r.code === \"tro-giang\");",
+                  "pm.collectionVariables.set(\"customRoleId\", custom ? custom.id : roles.find(r => !r.isSystem).id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "T01 GET /users không có token -> 401 UNAUTHENTICATED",
+      "request": { "method": "GET", "url": "{{baseUrl}}/users" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"UNAUTHENTICATED\", () => pm.expect(pm.response.json().error.code).to.eql(\"UNAUTHENTICATED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T02 GET /users token member -> 403 FORBIDDEN",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }], "url": "{{baseUrl}}/users" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T03 GET /users?page=2&limit=3&sort=fullName (auditor) -> 200 meta đúng",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{auditorToken}}" }], "url": "{{baseUrl}}/users?page=2&limit=3&sort=fullName" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));",
+              "const meta = pm.response.json().meta;",
+              "pm.test(\"meta\", () => {",
+              "  pm.expect(meta.page).to.eql(2);",
+              "  pm.expect(meta.limit).to.eql(3);",
+              "  pm.expect(meta.totalPages).to.eql(Math.max(1, Math.ceil(meta.totalItems / 3)));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T04 GET /users?q=nguyen&status=active (auditor) -> 200 chỉ bản ghi khớp",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{auditorToken}}" }], "url": "{{baseUrl}}/users?q=nguyen&status=active" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"chỉ bản ghi khớp\", () => {",
+              "  pm.expect(body.data.length).to.eql(body.meta.totalItems);",
+              "  body.data.forEach(u => {",
+              "    pm.expect(u.status).to.eql(\"active\");",
+              "    pm.expect((u.email + u.fullName).toLowerCase()).to.include(\"nguyen\");",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T05 GET /users?limit=500 (auditor) -> 400 INVALID_QUERY_PARAMETER",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{auditorToken}}" }], "url": "{{baseUrl}}/users?limit=500" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"INVALID_QUERY_PARAMETER\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_QUERY_PARAMETER\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T06 POST /users hợp lệ (user-manager) -> 201 Location, không passwordHash",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/users",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"le.cuong@sis.hust.edu.vn\",\n  \"fullName\": \"Lê Văn Cường\",\n  \"phone\": \"+84901112233\",\n  \"password\": \"Init@2026\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Location\", () => pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/users/\"));",
+              "pm.test(\"không passwordHash\", () => pm.expect(pm.response.text()).to.not.include(\"passwordHash\"));",
+              "pm.collectionVariables.set(\"newUserId\", pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T07 POST /users trùng email -> 409 EMAIL_ALREADY_EXISTS",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/users",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"le.cuong@sis.hust.edu.vn\",\n  \"fullName\": \"Lê Văn Cường\",\n  \"password\": \"Init@2026\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"EMAIL_ALREADY_EXISTS\", () => pm.expect(pm.response.json().error.code).to.eql(\"EMAIL_ALREADY_EXISTS\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T08 POST /users mật khẩu 123 -> 400 WEAK_PASSWORD",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/users",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"weak.pw@sis.hust.edu.vn\",\n  \"fullName\": \"Mật Khẩu Yếu\",\n  \"password\": \"123\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"400\", () => pm.response.to.have.status(400));",
+              "const details = pm.response.json().error.details || [];",
+              "pm.test(\"WEAK_PASSWORD\", () => pm.expect(details.some(d => d.issue === \"WEAK_PASSWORD\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T09 POST /users roleIds [super-admin] (user-manager) -> 403 PRIVILEGE_ESCALATION",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/users",
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"esc@sis.hust.edu.vn\",\n  \"fullName\": \"Vượt Quyền\",\n  \"password\": \"Init@2026\",\n  \"roleIds\": [\"{{superAdminRoleId}}\"]\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"PRIVILEGE_ESCALATION\", () => pm.expect(pm.response.json().error.code).to.eql(\"PRIVILEGE_ESCALATION\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T10 PATCH /users/:id { phone } (user-manager) -> 200 giữ nguyên trường khác",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/users/{{newUserId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"phone\": \"+84911222333\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"200\", () => pm.response.to.have.status(200));",
+              "const u = pm.response.json();",
+              "pm.test(\"phone mới, còn lại giữ nguyên\", () => {",
+              "  pm.expect(u.phone).to.eql(\"+84911222333\");",
+              "  pm.expect(u.email).to.eql(\"le.cuong@sis.hust.edu.vn\");",
+              "  pm.expect(u.fullName).to.eql(\"Lê Văn Cường\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T11 PATCH /users/:id { roles } -> 400 FIELD_NOT_ALLOWED",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/users/{{newUserId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"roles\": [\"{{memberRoleId}}\"]\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"400\", () => pm.response.to.have.status(400));",
+              "const details = pm.response.json().error.details || [];",
+              "pm.test(\"FIELD_NOT_ALLOWED\", () => pm.expect(details.some(d => d.issue === \"FIELD_NOT_ALLOWED\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T12 PATCH chính mình { status: locked } (user-manager) -> 403 SELF_ACTION_FORBIDDEN",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/me-id-placeholder",
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"locked\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// lấy id của chính mình từ /me rồi thay vào URL",
+              "pm.sendRequest({",
+              "  url: pm.variables.get(\"baseUrl\") + \"/me\",",
+              "  method: \"GET\",",
+              "  header: { Authorization: \"Bearer \" + pm.variables.get(\"managerToken\") }",
+              "}, (err, res) => {",
+              "  pm.variables.set(\"newUserId\", res.json().id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"SELF_ACTION_FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"SELF_ACTION_FORBIDDEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T13 PUT gán auditor 2 lần (user-manager) -> 204, 204, không trùng",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+        "url": "{{baseUrl}}/users/{{newUserId}}/roles/{{auditorRoleId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// nếu chưa có auditorRoleId -> mới gán lần 1; nếu đã có -> gán lần 2 (idempotent)",
+              "if (!pm.collectionVariables.get(\"auditorRoleId\")) {",
+              "  pm.collectionVariables.set(\"auditorRoleId\", \"pending\");",
+              "  pm.sendRequest({",
+              "    url: pm.variables.get(\"baseUrl\") + \"/roles?limit=100\",",
+              "    method: \"GET\",",
+              "    header: { Authorization: \"Bearer \" + pm.variables.get(\"adminToken\") }",
+              "  }, (err, res) => {",
+              "    const a = res.json().data.find(r => r.code === \"auditor\");",
+              "    pm.collectionVariables.set(\"auditorRoleId\", a.id);",
+              "  });",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"204\", () => pm.response.to.have.status(204));",
+              "const count = Number(pm.collectionVariables.get(\"assignCount\") || 0) + 1;",
+              "pm.collectionVariables.set(\"assignCount\", count);",
+              "if (count === 2) {",
+              "  pm.sendRequest({",
+              "    url: pm.variables.get(\"baseUrl\") + \"/users/\" + pm.collectionVariables.get(\"newUserId\") + \"/roles\",",
+              "    method: \"GET\",",
+              "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"managerToken\") }",
+              "  }, (err, res) => {",
+              "    const codes = res.json().data.map(r => r.code);",
+              "    pm.test(\"không trùng auditor\", () => pm.expect(codes.filter(c => c === \"auditor\").length).to.eql(1));",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T14 PUT gán super-admin cho user khác (user-manager) -> 403 PRIVILEGE_ESCALATION",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+        "url": "{{baseUrl}}/users/{{newUserId}}/roles/{{superAdminRoleId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"PRIVILEGE_ESCALATION\", () => pm.expect(pm.response.json().error.code).to.eql(\"PRIVILEGE_ESCALATION\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T15 Gỡ vai trò -> token cũ bị 403 ngay (BR-07)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{auditorToken}}" }],
+        "url": "{{baseUrl}}/users"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// lần chạy 1: super-admin gỡ vai trò auditor khỏi user auditor; lần chạy 2: chính request này sẽ chạy sau khi gỡ",
+              "if (!pm.collectionVariables.get(\"t15Done\")) {",
+              "  pm.collectionVariables.set(\"t15Done\", \"1\");",
+              "  pm.sendRequest({",
+              "    url: pm.variables.get(\"baseUrl\") + \"/me\",",
+              "    method: \"GET\",",
+              "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"auditorToken\") }",
+              "  }, (err, res) => {",
+              "    const meId = res.json().id;",
+              "    pm.sendRequest({",
+              "      url: pm.variables.get(\"baseUrl\") + \"/users/\" + meId + \"/roles/\" + pm.collectionVariables.get(\"auditorRoleId\"),",
+              "      method: \"DELETE\",",
+              "      header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"adminToken\") }",
+              "    }, (err2, res2) => {",
+              "      pm.test(\"gỡ thành công (204)\", () => pm.expect(res2.status).to.eql(204));",
+              "    });",
+              "  });",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"403 ngay lập tức với token cũ\", () => {",
+              "  pm.expect(pm.response.status).to.eql(403);",
+              "  pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T16 DELETE /users/:id (user-manager) -> 403 FORBIDDEN",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{managerToken}}" }],
+        "url": "{{baseUrl}}/users/{{victimUserId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// tạo user riêng để xóa ở T17",
+              "pm.sendRequest({",
+              "  url: pm.variables.get(\"baseUrl\") + \"/users\",",
+              "  method: \"POST\",",
+              "  header: [{ \"Content-Type\": \"application/json\" }, { Authorization: \"Bearer \" + pm.collectionVariables.get(\"adminToken\") }],",
+              "  body: { mode: \"raw\", raw: JSON.stringify({ email: \"t17.victim@sis.hust.edu.vn\", fullName: \"Nạn Nhân T17\", password: \"Init@2026\" }) }",
+              "}, (err, res) => {",
+              "  if (res.status === 201) pm.collectionVariables.set(\"victimUserId\", res.json().id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T17 DELETE /users/:id (super-admin) -> 204; GET -> 404; login -> 401",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/users/{{victimUserId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"204\", () => pm.response.to.have.status(204));",
+              "pm.sendRequest({",
+              "  url: pm.variables.get(\"baseUrl\") + \"/users/\" + pm.collectionVariables.get(\"victimUserId\"),",
+              "  method: \"GET\",",
+              "  header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"adminToken\") }",
+              "}, (err, res) => pm.test(\"GET sau xóa -> 404\", () => pm.expect(res.status).to.eql(404)));",
+              "pm.sendRequest({",
+              "  url: pm.variables.get(\"baseUrl\") + \"/auth/tokens\",",
+              "  method: \"POST\",",
+              "  header: [{ \"Content-Type\": \"application/json\" }],",
+              "  body: { mode: \"raw\", raw: JSON.stringify({ grantType: \"password\", email: \"t17.victim@sis.hust.edu.vn\", password: \"Init@2026\" }) }",
+              "}, (err, res) => pm.test(\"đăng nhập sau xóa -> 401\", () => pm.expect(res.status).to.eql(401)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T18 GET /users/abc (super-admin) -> 404 USER_NOT_FOUND",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/users/abc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"USER_NOT_FOUND\", () => pm.expect(pm.response.json().error.code).to.eql(\"USER_NOT_FOUND\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T19 POST /roles mã trùng (super-admin) -> 409 ROLE_CODE_EXISTS",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/roles",
+        "body": { "mode": "raw", "raw": "{\n  \"code\": \"member\",\n  \"name\": \"Trùng mã\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"ROLE_CODE_EXISTS\", () => pm.expect(pm.response.json().error.code).to.eql(\"ROLE_CODE_EXISTS\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T20 PUT /roles/<member>/permissions (super-admin) -> 409 SYSTEM_ROLE_PROTECTED",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/roles/{{memberRoleId}}/permissions",
+        "body": { "mode": "raw", "raw": "{\n  \"permissions\": [\"users:read\"]\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"SYSTEM_ROLE_PROTECTED\", () => pm.expect(pm.response.json().error.code).to.eql(\"SYSTEM_ROLE_PROTECTED\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T21 DELETE /roles/<đang dùng> (super-admin) -> 409 ROLE_IN_USE",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/roles/{{customRoleId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// tạo role tùy chỉnh + gán cho member để role đang được dùng",
+              "pm.sendRequest({",
+              "  url: pm.variables.get(\"baseUrl\") + \"/roles\",",
+              "  method: \"POST\",",
+              "  header: [{ \"Content-Type\": \"application/json\" }, { Authorization: \"Bearer \" + pm.collectionVariables.get(\"adminToken\") }],",
+              "  body: { mode: \"raw\", raw: JSON.stringify({ code: \"t21-in-use\", name: \"Vai Trò Đang Dùng T21\", permissions: [] }) }",
+              "}, (err, res) => {",
+              "  const rid = res.json().id;",
+              "  if (rid) {",
+              "    pm.collectionVariables.set(\"customRoleId\", rid);",
+              "    pm.collectionVariables.set(\"memberRoleId\", pm.collectionVariables.get(\"memberRoleId\"));",
+              "    pm.sendRequest({",
+              "      url: pm.variables.get(\"baseUrl\") + \"/users\",",
+              "      method: \"GET\",",
+              "      header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"adminToken\") }",
+              "    }, (e2, r2) => {",
+              "      const me = r2.json().data.find(u => u.email === pm.collectionVariables.get(\"memberEmail\"));",
+              "      pm.sendRequest({",
+              "        url: pm.variables.get(\"baseUrl\") + \"/users/\" + me.id + \"/roles/\" + rid,",
+              "        method: \"PUT\",",
+              "        header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"adminToken\") }",
+              "      });",
+              "    });",
+              "  } else {",
+              "    // role đã tồn tại từ lần chạy trước -> lấy lại id",
+              "    pm.sendRequest({",
+              "      url: pm.variables.get(\"baseUrl\") + \"/roles?limit=100\",",
+              "      method: \"GET\",",
+              "      header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"adminToken\") }",
+              "    }, (e2, r2) => {",
+              "      const r = r2.json().data.find(x => x.code === \"t21-in-use\");",
+              "      if (r) pm.collectionVariables.set(\"customRoleId\", r.id);",
+              "    });",
+              "  }",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"ROLE_IN_USE\", () => pm.expect(pm.response.json().error.code).to.eql(\"ROLE_IN_USE\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T22 PUT /roles/:id/permissions 'users:fly' -> 400 PERMISSION_NOT_FOUND",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/roles/{{cleanRoleId}}/permissions",
+        "body": { "mode": "raw", "raw": "{\n  \"permissions\": [\"users:read\", \"users:fly\"]\n}" }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// tạo role không hệ thống để thay bộ quyền",
+              "pm.sendRequest({",
+              "  url: pm.variables.get(\"baseUrl\") + \"/roles\",",
+              "  method: \"POST\",",
+              "  header: [{ \"Content-Type\": \"application/json\" }, { Authorization: \"Bearer \" + pm.collectionVariables.get(\"adminToken\") }],",
+              "  body: { mode: \"raw\", raw: JSON.stringify({ code: \"t22-role\", name: \"Vai Trò T22\", permissions: [\"users:read\"] }) }",
+              "}, (err, res) => {",
+              "  if (res.status === 201) pm.collectionVariables.set(\"cleanRoleId\", res.json().id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"PERMISSION_NOT_FOUND\", () => pm.expect(pm.response.json().error.code).to.eql(\"PERMISSION_NOT_FOUND\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T23 header X-User-Role: admin với token member -> vẫn 403 (BR-09)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{memberToken}}" },
+          { "key": "X-User-Role", "value": "admin" }
+        ],
+        "url": "{{baseUrl}}/users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"vẫn 403\", () => {",
+              "  pm.expect(pm.response.status).to.eql(403);",
+              "  pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T24 POST /users JSON hỏng (user-manager) -> 400 MALFORMED_JSON",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/users",
+        "body": { "mode": "raw", "raw": "{ email: khong-phai-json" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"MALFORMED_JSON\", () => pm.expect(pm.response.json().error.code).to.eql(\"MALFORMED_JSON\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Cleanup – dọn dữ liệu test",
+      "item": [
+        {
+          "name": "Cleanup: gỡ role t21 khỏi member, xóa role t22",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/roles/{{cleanRoleId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// role T21 đang dùng: không xóa được (409) là bình thường, chỉ cần collection chạy lại được (seed sẽ reset)",
+                  "pm.test(\"204 hoặc 409 đều được\", () => pm.expect([204, 409]).to.include(pm.response.status));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "// Collection chạy theo thứ tự; nếu chạy lại sau khi seed thì xóa biến lưu trạng thái:",
+          "// pm.collectionVariables.clear() trong Postman console trước khi chạy."
+        ]
+      }
+    }
+  ]
+}
