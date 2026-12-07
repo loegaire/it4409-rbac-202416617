@@ -21,6 +21,30 @@ app.use(
 );
 app.use(express.json({ limit: "100kb" }));
 
+// Vercel nạp app như một serverless function, không chạy nhánh listen() phía dưới.
+// Cache promise để các request đồng thời dùng chung một lần kết nối MongoDB.
+let dbPromise;
+async function connectDatabase() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!dbPromise) dbPromise = mongoose.connect(process.env.MONGODB_URI);
+  try {
+    await dbPromise;
+  } catch (err) {
+    dbPromise = undefined;
+    throw err;
+  }
+}
+
+app.use(async (req, res, next) => {
+  if (!process.env.VERCEL) return next();
+  try {
+    await connectDatabase();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Routes
 app.use("/api/v1", require("./routes/auth")); // /auth/tokens, /me
 app.use("/api/v1/users", require("./routes/users"));

@@ -1,0 +1,42 @@
+name: Deploy frontend to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - frontend/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build frontend with online API URL
+        env:
+          RBAC_API_BASE: ${{ vars.RBAC_API_BASE }}
+        run: |
+          test -n "$RBAC_API_BASE"
+          mkdir dist
+          cp frontend/index.html dist/index.html
+          touch dist/.nojekyll
+          node -e 'const fs = require("fs"); const path = "dist/index.html"; const source = fs.readFileSync(path, "utf8"); const local = "http://localhost:3001/api/v1"; if (!source.includes(local)) throw new Error("API marker not found"); fs.writeFileSync(path, source.replace(local, process.env.RBAC_API_BASE));'
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

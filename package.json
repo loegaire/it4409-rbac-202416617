@@ -1,0 +1,17 @@
+{
+  "name": "it4409-rbac-202416617",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IT4409 Fullstack RBAC — Tô Quang Thịnh 202416617",
+  "scripts": {
+    "start": "npm --prefix backend start",
+    "seed": "npm --prefix backend run seed",
+    "test": "npm --prefix backend test",
+    "check": "node --check backend/server.js && npm --prefix backend test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/loegaire/it4409-rbac-202416617.git"
+  },
+  "license": "UNLICENSED"
+}
