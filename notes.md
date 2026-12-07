@@ -20,7 +20,15 @@
 - First `gh repo create` used unsupported `--json`; retried without it successfully.
 - Public Drive share required `--force`; retried and verified `anyoneWithLink` reader permission.
 
+## Verified implementation and deployment
+- Local integration suite: 68/68 passing; Postman online: 43 requests, 56 assertions, 0 failed.
+- Production frontend: https://loegaire.github.io/it4409-rbac-202416617/
+- Production API: https://it4409-rbac-202416617-api.vercel.app/api/v1
+- Atlas M0 cluster `it4409-rbac`, AWS Singapore, database `it4409_rbac`; scoped user `202416617` with `readWrite@it4409_rbac`.
+- Production seeded with 10 permissions, 5 roles, 10 users; Tô Quang Thịnh is first under default `-createdAt` sorting.
+- Real browser found Babel latest emitted automatic-runtime imports; fixed by pinning Babel 7.28.4 and verified admin/member/mobile views.
+- First Vercel production returned FUNCTION_INVOCATION_FAILED because `{ app }` was not a function export; fixed default function export and verified API/CORS.
+- Initial Newman run exposed collection fixture bugs (placeholder URL, response.status vs code, malformed helper headers, only one T13 call); fixed and reran to 56/56 assertions passing.
+
 ## Next steps
-- Build backend and frontend in parallel.
-- Run integration tests against isolated MongoDB.
-- Create meaningful commits, deploy, capture real online evidence, replace report at the same Drive file ID.
+- Capture online evidence S00–S19, perform the two documented code experiments, generate the report PDF, replace the existing Drive file, and recheck sheet links.
