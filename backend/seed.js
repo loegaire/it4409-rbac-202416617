@@ -58,13 +58,16 @@ const USERS = [
 
   await Promise.all([Permission.init(), Role.init(), User.init()]); // tạo unique index
 
-  for (const u of USERS) {
+  const createdBase = Date.now();
+  for (const [index, u] of USERS.entries()) {
     await User.create({
       email: u.email,
       fullName: u.fullName,
       phone: u.phone ?? null,
       passwordHash: await bcrypt.hash(u.password, 10),
       roles: u.roles.map((code) => roleId[code]),
+      // Sinh viên đứng đầu danh sách mặc định -createdAt; các bản ghi sau giảm dần 1 giây.
+      createdAt: new Date(createdBase - index * 1000),
     });
   }
 
