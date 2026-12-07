@@ -74,7 +74,9 @@ app.use((err, req, res, next) => {
   return fail(res, 500, "INTERNAL_ERROR", "Đã có lỗi phía server. Vui lòng thử lại sau.");
 });
 
-module.exports = { app };
+// Vercel cần default export là function; thuộc tính .app giữ import { app } cho test.
+module.exports = app;
+module.exports.app = app;
 
 // Chỉ listen khi chạy trực tiếp (`node server.js`), không listen khi require cho test
 if (require.main === module) {
