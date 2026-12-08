@@ -9,6 +9,8 @@
 - **Backend:** https://it4409-rbac-202416617-api.vercel.app/api/v1
 - **Repository:** https://github.com/loegaire/it4409-rbac-202416617
 - **Postman:** [`postman/IT4409-RBAC.postman_collection.json`](postman/IT4409-RBAC.postman_collection.json)
+- **Báo cáo PDF:** [`report/202416617_ToQuangThinh_Ex4_RBAC.pdf`](report/202416617_ToQuangThinh_Ex4_RBAC.pdf) — 25 trang
+- **Báo cáo trên Drive:** https://drive.google.com/file/d/1JYPLLp4LVgWXrJdK_MNOHznm9M4jZkJs/view?usp=sharing
 
 ## Kiến trúc
 
