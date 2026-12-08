@@ -2,11 +2,12 @@
 
 ## Sản phẩm
 
-- `202416617_ToQuangThinh_Ex4_RBAC.pdf` — bản nộp, 25 trang A4.
-- `202416617_ToQuangThinh_Ex4_RBAC.docx` — bản có thể chỉnh sửa.
-- `content.md` — nội dung nguồn do generator tạo đồng thời.
-- `screenshots/S00.png` … `screenshots/S19.png` — 20 ảnh bằng chứng được chèn trong báo cáo.
-- `build_report.py` — tạo DOCX/PDF/Markdown từ cùng một nguồn.
+- `202416617_ToQuangThinh_Ex4_RBAC.pdf` — bản nộp, 36 trang A4.
+- `202416617_ToQuangThinh_Ex4_RBAC.docx` — bản chỉnh sửa trực tiếp từ mẫu giảng viên.
+- `Ex3-RBAC-Template.docx` — file mẫu gốc tải từ Drive, được giữ để build lại.
+- `content.md` — nội dung trích xuất từ chính DOCX đã chỉnh.
+- `screenshots/S00.png` … `screenshots/S19.png` — 20 ảnh bằng chứng trong đúng khung mẫu.
+- `build_from_template.py` — thay cell/placeholder và chèn ảnh vào template gốc, không tạo layout mới.
 
 ## Build lại
 
@@ -14,16 +15,16 @@ Yêu cầu Python 3, `python-docx`, Pillow và LibreOffice:
 
 ```bash
 python3 -m pip install python-docx pillow
-python3 build_report.py
+python3 build_from_template.py
 ```
 
-Generator kiểm tra đủ cả 20 ảnh trước khi chạy. Nếu thiếu ảnh, chương trình dừng và in danh sách file thiếu thay vì tạo báo cáo không đầy đủ.
+Generator mở `Ex3-RBAC-Template.docx`, thay thông tin trên 53 bảng còn lại, chèn đủ 20 ảnh và xóa phần hướng dẫn theo yêu cầu. Nếu thiếu ảnh hoặc còn placeholder, chương trình dừng thay vì xuất báo cáo không đầy đủ.
 
 ## Kiểm tra nhanh
 
 ```bash
 pdfinfo 202416617_ToQuangThinh_Ex4_RBAC.pdf | grep '^Pages:'
-python3 -m py_compile build_report.py
+python3 -m py_compile build_from_template.py
 ```
 
-Kết quả hiện tại: 25 trang, 20 ảnh inline, 17 bảng; không còn placeholder của template.
+Kết quả hiện tại: 36 trang, 20 ảnh inline, 53 bảng; giữ nguyên style, heading và số thứ tự của template.
