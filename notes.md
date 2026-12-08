@@ -30,5 +30,8 @@
 - First Vercel production returned FUNCTION_INVOCATION_FAILED because `{ app }` was not a function export; fixed default function export and verified API/CORS.
 - Initial Newman run exposed collection fixture bugs (placeholder URL, response.status vs code, malformed helper headers, only one T13 call); fixed and reran to 56/56 assertions passing.
 
-## Next steps
-- Capture online evidence S00–S19, perform the two documented code experiments, generate the report PDF, replace the existing Drive file, and recheck sheet links.
+## Final report verification
+- Completed report directly from `Ex3-RBAC-Template.docx` (not a new layout): 36 A4 pages, 53 tables, 20 inline images.
+- AI declaration explicitly assigns Frontend and system architecture to the student; backend/tests, deployment, evidence and report support to Coding agent.
+- Drive file ID `1JYPLLp4LVgWXrJdK_MNOHznm9M4jZkJs` replaced with the template-based PDF and downloaded again; SHA-256 matches local exactly.
+- Report README and build script use `build_from_template.py`; obsolete new-layout generator was deleted.
